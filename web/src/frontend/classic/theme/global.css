@@ -1,0 +1,11 @@
+.border {
+    border: 2px solid var(--cds-border-strong-01);
+    border-radius: 1em;
+    padding: 1em;
+}
+
+.center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+}

@@ -1,0 +1,63 @@
+name: Pull Request (Deployment)
+
+on:
+  pull_request:
+    types: [ synchronize, labeled ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pull-request-deploy:
+    if: ${{ contains(github.event.pull_request.labels.*.name, 'Deploy PR') }}
+    name: Publish Web-Application (Preview)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ${{ github.repository }} @ ${{ github.ref }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install NodeJS
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.0.0
+      - name: Install NPM Packages
+        run: |
+          npm run npm:clean-install
+      - name: Build Web-Application
+        run: npm run build --workspace=web
+      - name: Deploy App to CloudFlare
+        id: deployWebApp
+        uses: cloudflare/wrangler-action@v4
+        env:
+          WRANGLER_SEND_METRICS: false
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          wranglerVersion: 4
+          preCommands: echo "workers_dev=true" > ./wrangler.toml
+          command: versions upload --assets=./web/build --name=hakuneko-app --latest=true
+      - name: Build Documentation
+        run: npm run build --workspace=docs
+      - name: Deploy Docs to CloudFlare
+        id: deployDocs
+        uses: cloudflare/wrangler-action@v4
+        env:
+          WRANGLER_SEND_METRICS: false
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          wranglerVersion: 4
+          command: versions upload --assets=./docs/.vitepress/dist --name=hakuneko-docs --latest=true
+      - name: Comment Deployment
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '## 🔥 Preview Deployment\nRun the command below to preview this pull-request directly in HaruNeko\n```sh\nhakuneko.exe --origin=${{ steps.deployWebApp.outputs.deployment-url }}\n```\nDocumentation: ${{ steps.deployDocs.outputs.deployment-url }}'
+            })

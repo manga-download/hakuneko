@@ -1,0 +1,30 @@
+{
+    "name": "hakuneko-nw",
+    "title": "HakuNeko",
+    "description": "Manga, Anime & Novel Downloader (NodeWebkit based desktop client)",
+    "type": "module",
+    "main": "app.js",
+    "url": "https://app.hakuneko.download",
+    "engines": {
+        "node": ">=24.0.0",
+        "npm": ">=11.3.0"
+    },
+    "dependencies": {
+        "commander": "15.1.0",
+        "websocket-rpc": "github:manga-download/websocket-rpc#v1.2.7"
+    },
+    "devDependencies": {
+        "adm-zip": "0.6.1",
+        "nw": "0.121.0-sdk",
+        "plist": "5.1.3"
+    },
+    "scripts": {
+        "check:ts": "tsc --noEmit --pretty",
+        "check": "npm run check:ts && eslint",
+        "build": "node ./scripts/build-app.mjs && vite build",
+        "bundle": "npm run build && node ./scripts/deploy-app.mjs",
+        "test": "vitest run",
+        "launch:dev": "npm run build && nw ./build --origin=https://localhost:3000 --ignore-certificate-errors",
+        "launch:prod": "npm run build && nw ./build --origin=https://localhost:5000 --ignore-certificate-errors"
+    }
+}
