@@ -6,7 +6,7 @@ new TestFixture( {
         title: 'RimuScans'
     },
     container: {
-        url: 'https://rimu-scans.com/manga/top-tier-providence',
+        url: 'https://rimucomics.com/manga/top-tier-providence',
         id: 'top-tier-providence',
         title: 'Top Tier Providence'
     },

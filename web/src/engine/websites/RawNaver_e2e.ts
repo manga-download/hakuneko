@@ -7,13 +7,13 @@ new TestFixture({
         title: 'RawKis'
     },
     container: {
-        url: 'https://rawkis.top/manga/俺だけレベルアップな件-raw-free/',
+        url: 'https://kissraw.com/manga/俺だけレベルアップな件-raw-free/',
         id: mangaID,
         title: '俺だけレベルアップな件',
     },
     child: {
         id: `${mangaID.toLowerCase()}chapter-184/`,
-        title: '第 184'
+        title: 'Ch. 184'
     },
     entry: {
         index: 0,

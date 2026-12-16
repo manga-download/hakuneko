@@ -1,4 +1,4 @@
-import * as devalue from 'devalue';
+import * as Devalue from 'devalue';
 import { Tags } from '../Tags';
 import icon from './LectorJPG.webp';
 import { FetchJSON } from '../platform/FetchProvider';
@@ -8,7 +8,7 @@ import * as Common from './decorators/Common';
 type HydratedSvelte = {
     nodes: {
         type: string;
-        data: JSONElement;
+        data: JSONArray;
     }[];
 };
 
@@ -60,7 +60,7 @@ export default class extends DecoratableMangaScraper {
             let cursor: string;
             const uri = new URL('./getSeries', this.apiURL);
             for (let run = true; run;) {
-                const payload = devalue.stringify({
+                const payload = Devalue.stringify({
                     cursor,
                     perPage: 500,
                     genres: [],
@@ -68,7 +68,7 @@ export default class extends DecoratableMangaScraper {
                 });
                 uri.searchParams.set('payload', btoa(payload));
                 const { result } = await FetchJSON<{ result: string }>(new Request(uri));
-                const { data, next_cursor } = <JSONMangas>devalue.parse(result);
+                const { data, next_cursor } = <JSONMangas>Devalue.parse(result);
                 yield* data.map(({ slug, name }) => new Manga(this, provider, slug, name));
                 next_cursor ? cursor = next_cursor : run = false;
             }
@@ -77,7 +77,7 @@ export default class extends DecoratableMangaScraper {
 
     public override async FetchChapters(manga: Manga): Promise<Chapter[]> {
         const { nodes: [, { data }] } = await FetchJSON<HydratedSvelte>(new Request(new URL(`/series/${manga.Identifier}/__data.json`, this.URI)));
-        const { serie: { seasons } } = <JSONChapters>devalue.parse(JSON.stringify(data));
+        const { serie: { seasons } } = <JSONChapters>Devalue.unflatten(data);
         return seasons.reduce<Chapter[]>((accumulator, season) => {
             const chapters = season.chapters.map(({ id, number }) => new Chapter(this, manga, `${id}`, `Capitulo ${number}`));
             return accumulator.concat(chapters);
@@ -86,7 +86,7 @@ export default class extends DecoratableMangaScraper {
 
     public override async FetchPages(chapter: Chapter): Promise<Page[]> {
         const { nodes: [, { data }] } = await FetchJSON<HydratedSvelte>(new Request(new URL(`/read/${chapter.Parent.Identifier}/${chapter.Identifier}/__data.json`, this.URI)));
-        const { currentChapter: { images } } = <JSONPages>devalue.parse(JSON.stringify(data));
+        const { currentChapter: { images } } = <JSONPages>Devalue.unflatten(data);
         return images.map(image => new Page(this, chapter, new URL(image)));
     }
 }

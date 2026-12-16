@@ -1,6 +1,6 @@
 // ...
 
-import * as devalue from 'devalue';
+import * as Devalue from 'devalue';
 import { FetchJSON } from '../../platform/FetchProvider';
 import { Chapter, DecoratableMangaScraper, Manga, type MangaPlugin } from '../../providers/MangaPlugin';
 import * as Common from '../decorators/Common';
@@ -8,7 +8,7 @@ import * as Common from '../decorators/Common';
 type HydratedSvelte = {
     nodes: {
         type: string;
-        data: JSONElement;
+        data: JSONArray;
     }[];
 };
 
@@ -39,7 +39,7 @@ export class TurkMangaBase extends DecoratableMangaScraper {
         return Array.fromAsync(async function* (this: This) {
             for (let page = 1, run = true; run; page++) {
                 const { nodes: [, , { data }] } = await FetchJSON<HydratedSvelte>(new Request(new URL(`/manga/__data.json?page=${page}`, this.URI)));
-                const { series } = <APIMangas>devalue.parse(JSON.stringify(data));
+                const { series } = <APIMangas>Devalue.unflatten(data);
                 const mangas = series.map(({ slug, name }) => new Manga(this, provider, slug, name));
                 mangas.length > 0 ? yield* mangas : run = false;
             }
@@ -48,7 +48,7 @@ export class TurkMangaBase extends DecoratableMangaScraper {
 
     public override async FetchChapters(manga: Manga): Promise<Chapter[]> {
         const { nodes: [, , { data }] } = await FetchJSON<HydratedSvelte>(new Request(new URL(`/manga/${manga.Identifier}/__data.json`, this.URI)));
-        const { series: { SeriesEpisode } } = <APIChapters>devalue.parse(JSON.stringify(data));
+        const { series: { SeriesEpisode } } = <APIChapters>Devalue.unflatten(data);
         return SeriesEpisode.map(({ slug, order }) => new Chapter(this, manga, `/manga/${manga.Identifier}/${slug}`, `Bölüm ${order}`));
     }
 }

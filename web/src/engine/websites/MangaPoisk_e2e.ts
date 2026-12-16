@@ -6,7 +6,7 @@ new TestFixture({
         title: 'MangaPoisk',
     },
     container: {
-        url: 'https://mangapoisk.net/manga/dungeon-odyssey-abs3mJl',
+        url: 'https://mangapoisk.dev/manga/dungeon-odyssey-abs3mJl',
         id: '/manga/dungeon-odyssey-abs3mJl',
         title: 'Подземная Одиссея'
     },

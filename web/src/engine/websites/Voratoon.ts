@@ -26,7 +26,7 @@ type HydratedData = {
 export default class extends DecoratableMangaScraper {
 
     public constructor() {
-        super('komikcast', 'Voratoon', 'https://13.voratoon.com', Tags.Media.Manga, Tags.Media.Manhua, Tags.Media.Manhwa, Tags.Language.Indonesian, Tags.Source.Aggregator, Tags.Accessibility.DomainRotation);
+        super('komikcast', 'Voratoon', 'https://14.voratoon.com', Tags.Media.Manga, Tags.Media.Manhua, Tags.Media.Manhwa, Tags.Language.Indonesian, Tags.Source.Aggregator, Tags.Accessibility.DomainRotation);
     }
 
     public override get Icon() {

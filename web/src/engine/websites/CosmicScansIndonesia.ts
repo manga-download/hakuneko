@@ -38,11 +38,16 @@ type APISession = APIResult<{
     axisKeys: string[];
 }>;
 
+const cfTurnstileTokenName = crypto.randomUUID();
+
 AddAntiScrapingDetection(async invoke => invoke(`
     new Promise((resolve, reject) => {
-        document.head.replaceChildren();
-        if(window.location.hash) {
-            document.body.innerHTML = window.location.hash;
+        document.head.innerHTML = '';
+        const cfToken = window.localStorage.getItem('${cfTurnstileTokenName}');
+        // TODO: Handle 300 seconds token expiration ...
+        if(cfToken) {
+            //document.body.innerHTML = cfToken;
+            //window.localStorage.removeItem('${cfTurnstileTokenName}');
             return resolve(${FetchRedirection.None});
         }
         document.body.innerHTML = '<div id="cf-turnstile" style="display: grid; height: 100vh; place-items: center;"></div>';
@@ -52,7 +57,7 @@ AddAntiScrapingDetection(async invoke => invoke(`
         script.onload = () => window.turnstile.render('#cf-turnstile', {
             'sitekey': '0x4AAAAAAFrnsF7VWVgNrK9k',
             'callback': token => {
-                window.location.hash = token;
+                window.localStorage.setItem('${cfTurnstileTokenName}', token);
                 resolve(${FetchRedirection.Automatic});
                 setTimeout(() => window.location.reload(), 500);
             },
@@ -60,7 +65,6 @@ AddAntiScrapingDetection(async invoke => invoke(`
         });
         document.head.appendChild(script);
     });
-
 `), /^https:\/\/\d+\.cosmicscans\.to\/chapter\//);
 
 @Common.ImageAjax(true)
@@ -110,7 +114,7 @@ export default class extends DecoratableMangaScraper {
 
     public override async FetchPages(chapter: Chapter): Promise<Page[]> {
         const chapterUrl = new URL(`/chapter/${chapter.Identifier}`, this.URI);
-        const token = await FetchWindowScript(new Request(chapterUrl), 'window.location.hash.slice(1)');
+        const token = await FetchWindowScript(new Request(chapterUrl), `window.localStorage.getItem('${cfTurnstileTokenName}')`);
 
         const { data: { sessionId, axisKeys } } = await FetchJSON<APISession>(new Request(new URL(`./manga/img/session`, this.apiURL), {
             method: 'POST',
@@ -118,7 +122,12 @@ export default class extends DecoratableMangaScraper {
                 'Referer': this.URI.href,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ turnstile_token: token, chapter_slug: chapter.Identifier }),
+            body: JSON.stringify({
+                chapter_slug: chapter.Identifier,
+                turnstile_token: token,
+                /* TODO: Extract Value */ dev: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUJ8xVUAl5Wa6k6SGD1WTMlkQeKuqHhljUEQGUdPo-BCxL7lB13opRsS9sOwh9lecdmOjDRzaV-yNHZHAEhX5kw',
+                /* TODO: Extract Value */ pub: 'BL_icRd9dLMMihFSIAYSOFOJVAW3rptp1u9RSaqKICyg7zxr6pSyMA0A3etNsbwMKVxQQBOAOIPk1qQv3zm7aYE',
+            }),
         }));
 
         const [signatureKeyData, contentKey] = axisKeys.map(GetBytesFromHex);

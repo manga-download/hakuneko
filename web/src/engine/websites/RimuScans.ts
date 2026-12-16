@@ -26,7 +26,7 @@ type APIChapters = {
 export default class extends DecoratableMangaScraper {
 
     public constructor() {
-        super('rimuscans', 'RimuScans', 'https://rimu-scans.com', Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Media.Manga, Tags.Language.French, Tags.Source.Scanlator);
+        super('rimuscans', 'RimuScans', 'https://rimucomics.com', Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Media.Manga, Tags.Language.French, Tags.Source.Scanlator);
     }
 
     public override get Icon() {

@@ -33,7 +33,7 @@ type PagesConfig = {
 export default class extends DecoratableMangaScraper {
 
     public constructor() {
-        super('dualeotruyen', 'DuaLeoTruyen', 'https://dualeotruyenxm.com', Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Media.Manga, Tags.Language.Vietnamese, Tags.Source.Aggregator, Tags.Accessibility.DomainRotation, Tags.Rating.Pornographic);
+        super('dualeotruyen', 'DuaLeoTruyen', 'https://dualeotruyenzp.com', Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Media.Manga, Tags.Language.Vietnamese, Tags.Source.Aggregator, Tags.Accessibility.DomainRotation, Tags.Rating.Pornographic);
     }
 
     public override get Icon() {
@@ -62,7 +62,7 @@ export default class extends DecoratableMangaScraper {
 
         const canvases = dom.querySelectorAll(`canvas.${cc}`);
         for (let index = 0; index < canvases.length; index++) {
-            canvases[index].setAttribute('__v7', t[index]);
+            canvases[index].setAttribute('__v7', t[t.length - 1 - index]);
         }
 
         const targets = `img.${ci}[${a}], canvas.${cc}`;
@@ -91,19 +91,19 @@ export default class extends DecoratableMangaScraper {
             basename = basename.slice(p.length);
             const payload = GetBytesFromURLBase64(basename);
 
-            const nonce = payload.subarray(0, 7);
-            const mac = GetHexFromBytes(payload.subarray(7, 19));
-            const cipher = payload.subarray(19);
-            const xorKey = await this.ComputeXORKey(secretBytes, cipher.length, nonce);
+            const nonce = payload.subarray(0, 8);
+            const cipher = payload.subarray(8, payload.length - 10);
+            const mac = GetHexFromBytes(payload.subarray(payload.length - 10));
+            const xorKey = await this.ComputeXORKey(secretBytes, cipher.length, nonce, true);
 
             const nameBytes = XOR(cipher, xorKey);
-            const message = new Uint8Array([...nameBytes, ...nonce, ...cipher]);
+            const message = new Uint8Array([...cipher, ...nonce, ...nameBytes]);
 
             // HMAC is used to filter decoys (fake pages)
             const key = await crypto.subtle.importKey('raw', secretBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
             const signature = GetHexFromBytes(new Uint8Array(await crypto.subtle.sign('HMAC', key, message)));
 
-            if (mac === signature.substring(0, 24)) {
+            if (mac === signature.substring(0, 20)) {
                 // Real page
                 uri.pathname = uri.pathname.split('/').toSpliced(-1, 1, `${GetUTF8FromBytes(nameBytes)}.${extension}`).join('/');
                 result = uri.href;
@@ -147,27 +147,28 @@ export default class extends DecoratableMangaScraper {
 
         const raw = attributes.map(attr => configDatascript.getAttribute(attr)).join('');
         const decodedRaw = GetBytesFromURLBase64(raw);
-        const seed2 = decodedRaw.subarray(0, 2);
-        const stream = await this.ComputeXORKey(seed2, decodedRaw.length - 2, GetBytesFromUTF8('cfgA'));
-        const bytes = decodedRaw.subarray(2);
+        const seed2 = decodedRaw.subarray(0, 4);
+        const stream = await this.ComputeXORKey(seed2, decodedRaw.length - 4, GetBytesFromUTF8('Wm3B'));
+        const bytes = decodedRaw.subarray(4);
 
         const cfg = JSON.parse(GetUTF8FromBytes(XOR(bytes, stream)));
         return {
-            x: cfg[0], h: cfg[1], b: cfg[2], k: cfg[3], m: cfg[4], t: cfg[5],
-            e: cfg[6], p: cfg[7], cc: cfg[8], c: cfg[9], a: cfg[10], ci: cfg[11]
+            cc: cfg[0], x: cfg[1], e: cfg[2], h: cfg[3], m: cfg[4], k: cfg[5],
+            a: cfg[6], t: cfg[7], p: cfg[8], c: cfg[9], ci: cfg[10], b: cfg[11]
         };
     }
 
-    private async ComputeXORKey(seed: Uint8Array, length: number, magic: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+    private async ComputeXORKey(seed: Uint8Array, length: number, magic: Uint8Array, counterBeforeMagic = false): Promise<Uint8Array<ArrayBuffer>> {
         const stream = new Uint8Array(length);
         let filled = 0;
         let counter = 0;
         while (filled < stream.length) {
             const material = new Uint8Array(seed.length + magic.length + 2);
             material.set(seed, 0);
-            material.set(magic, seed.length);
-            material[material.length - 2] = counter >>> 8 & 255;
-            material[material.length - 1] = counter & 255;
+            const counterOffset = seed.length + (counterBeforeMagic ? 0 : magic.length);
+            material[counterOffset] = counter >>> 8 & 255;
+            material[counterOffset + 1] = counter & 255;
+            material.set(magic, seed.length + (counterBeforeMagic ? 2 : 0));
             counter++;
 
             const block = await crypto.subtle.digest('SHA-256', material);
@@ -185,10 +186,10 @@ export default class extends DecoratableMangaScraper {
     private UnpackImageToken(img: HTMLImageElement | HTMLCanvasElement, cfg: PagesConfig): URL {
         const { a: attribute1, b: attribute2, e: attribute3, x: seedMask, m: multiplier, c: increment, h: hosts } = cfg;
         if (img instanceof HTMLCanvasElement) {
-            return this.UnmaskToken(hosts, img.getAttribute('__v7'), seedMask ^ 0x3B, 83, 59, 13, false);
+            return this.UnmaskToken(hosts, img.getAttribute('__v7'), seedMask ^ 0x6E, 113, 77, 23, false);
         }
-        const raw = `${img.getAttribute(attribute2)}${img.getAttribute(attribute3)}${img.getAttribute(attribute1)}`;
-        return this.UnmaskToken(hosts, raw, seedMask, multiplier, increment, 41, true);
+        const raw = `${img.getAttribute(attribute1)}${img.getAttribute(attribute3)}${img.getAttribute(attribute2)}`;
+        return this.UnmaskToken(hosts, raw, seedMask, multiplier, increment, 37, true);
     }
 
     /**
@@ -207,7 +208,7 @@ export default class extends DecoratableMangaScraper {
         }
 
         const result = GetUTF8FromBytes(decoded);
-        const hostIndex = result.charCodeAt(result.length - 1) - 97;
+        const hostIndex = result.charCodeAt(result.length - 1) - 48;
 
         return new URL(result.substring(0, result.length - 1), hosts[hostIndex]);
     }

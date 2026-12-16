@@ -42,7 +42,7 @@ export default class extends DecoratableMangaScraper {
     private readonly apiUrl = 'https://api.lunaranime.ru/api/manga/';
 
     public constructor() {
-        super('lunaranimes', 'Lunar Animes', 'https://lunarx.to', Tags.Media.Manga, Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Language.Multilingual, Tags.Source.Aggregator);
+        super('lunaranimes', 'Lunar Animes', 'https://lunarx.cz', Tags.Media.Manga, Tags.Media.Manhwa, Tags.Media.Manhua, Tags.Language.Multilingual, Tags.Source.Aggregator);
     }
 
     public override get Icon() {

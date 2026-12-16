@@ -6,7 +6,7 @@ new TestFixture( {
         title: 'KomikIndoMe'
     },
     container: {
-        url: 'https://komikindo.click/manga/secret-class/',
+        url: 'https://komikindo.blog/manga/secret-class/',
         id: '/manga/secret-class/',
         title: 'Secret Class'
     },

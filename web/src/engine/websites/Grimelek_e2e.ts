@@ -6,7 +6,7 @@ new TestFixture({
         title: 'Siyah Melek'
     },
     container: {
-        url: 'https://siyahmelek.my/manga/friends/',
+        url: 'https://siyahmelek.help/manga/friends/',
         id: '/manga/friends/',
         title: 'Friends'
     },
