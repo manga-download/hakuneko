@@ -15,13 +15,6 @@ export default class PixivComics extends Connector {
         this.apiURL = 'https://comic.pixiv.net/api/app/';
         this.requestOptions.headers.set('x-referer', this.url);
         this.requestOptions.headers.set('x-requested-with', 'pixivcomic');
-        this.nextBuild = 'qLzb8dhGOIox-xYNKI0tH';
-    }
-
-    async _initializeConnector() {
-        const request = new Request(new URL(this.url), this.requestOptions);
-        const build = await Engine.Request.fetchUI(request, `__NEXT_DATA__.buildId`);
-        this.nextBuild = build ? build : this.nextBuild; //linter doesnt support ?? syntax
     }
 
     async _getMangaFromURI(uri) {
@@ -58,20 +51,11 @@ export default class PixivComics extends Connector {
     }
 
     async _getChapters(manga) {
-        let chapterList = [];
-        for (let page = 1, run = true; run; page++) {
-            const chapters = await this._getChaptersFromPage(manga.id, page);
-            chapters.length > 0 ? chapterList.push(...chapters) : run = false;
-        }
-        return chapterList;
-    }
-
-    async _getChaptersFromPage(mangaId, page) {
-        const uri = new URL(`works/${mangaId}/episodes?page=${page}`, this.apiURL);
+        const uri = new URL(`works/${manga.id}/episodes/v2?order=desc`, this.apiURL);
         const request = new Request(uri, this.requestOptions);
         const { data } = await this.fetchJSON(request);
         return data.episodes
-            .filter(item => item.readable)
+            .filter(item => item.state === 'readable' && item.episode)
             .map(item => {
                 return {
                     id: item.episode.id, // this.getRootRelativeOrAbsoluteLink(element, request.url),
@@ -83,7 +67,9 @@ export default class PixivComics extends Connector {
 
     async _getPages(chapter) {
 
-        const { pageProps: { salt } } = await this.fetchJSON(new Request(new URL(`/_next/data/${this.nextBuild}/viewer/stories/${chapter.id}.json?id=${chapter.id}`, this.url)));
+        const response = await fetch(new Request(new URL(`/viewer/stories/${chapter.id}`, this.url)));
+        const document = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const { props: { pageProps: { salt } } } = JSON.parse(document.querySelector('script#__NEXT_DATA__').textContent);
 
         const timestamp = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
         const hash = CryptoJS.SHA256(timestamp + salt).toString(CryptoJS.enc.Hex);
